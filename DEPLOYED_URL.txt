@@ -1,0 +1,5 @@
+USDA Web Engagement Intelligence - Group 8
+
+Deployed app URL : https://<your-app>.streamlit.app   (fill in after deploying)
+Credentials      : none (or the APP_PASSWORD you set in Streamlit secrets)
+AI assistant     : requires GROQ_API_KEY in Streamlit secrets (see README)
