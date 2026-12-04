@@ -49,7 +49,7 @@ Priority = engaged sessions recoverable if the profile reached the Loans-and-gra
 ## Repository layout
 
 ```
-app.py                       Streamlit app (8 views + AI assistant)
+app.py                       Streamlit app (9 views incl. AI assistant)
 requirements.txt
 run_pipeline.sh              rebuilds every dataset from the raw workbook (~30 s)
 .streamlit/
@@ -113,7 +113,7 @@ The extract is aggregated and has no IP, user-agent or browser fields, so we fla
 
 * **Rule flag:** 2+ independent signs. "Under 5 s" and "instant exit" count as one, since a single real bounce produces both.
 * **Anomaly flag:** an Isolation Forest (300 trees, 5% contamination, 8 behavioural features) marks the row anomalous **and** it shows at least one behavioural sign.
-* **Volume alone never flags a row.** This keeps the Oct-2025 shutdown/SNAP surge of real U.S. visitors (4-minute visits, 20% returning) as human traffic.
+* **Volume alone never flags a row.** This keeps the Oct-2025 shutdown/SNAP surge of real U.S. visitors (5-minute average visits, 22% returning) as human traffic.
 * **Bounce rate and engagement rate are never used as signals.** In GA4 bounce = 1 − engagement, so using them would bias the model target.
 * Calibration was checked by hand on the largest sources: Radio traffic from Singapore (3 s visits, 0.1% returning, 100% desktop), China (50× spikes, 4% engaged) and Vietnam/Brazil/Bangladesh (sessions with no page views), plus a press-release crawler in Ireland (16-minute, 12-page sessions).
 
@@ -168,6 +168,7 @@ streamlit run app.py
    ```toml
    GROQ_API_KEY = "gsk_..."
    GROQ_MODEL = "llama-3.3-70b-versatile"
+   DAP_API_KEY = "..."   # optional: free api.data.gov key for the live 2026 all-USDA trends
    ```
 4. Deploy, then put the URL in the table at the top of this README and in `DEPLOYED_URL.txt`.
 
