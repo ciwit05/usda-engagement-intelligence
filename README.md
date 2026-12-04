@@ -15,8 +15,8 @@ The results are delivered as an interactive **Streamlit app** with an **AI Strat
 
 | | |
 |---|---|
-| **URL** | `https://<your-app>.streamlit.app` ← *fill in after deploying (see below)* |
-| **Credentials** | None, unless `APP_PASSWORD` is set in secrets (then: `<password>`) |
+| **URL** | https://usda-engagement-intelligence.streamlit.app |
+| **Credentials** | None required |
 
 ---
 
