@@ -1,0 +1,8 @@
+signal,rows_firing,sessions_firing,sessions_firing_in_flagged
+Average visit under 5 seconds,10815,4629803,4409705
+Almost no returning visitors (<1%) on 50+ sessions,5330,6348906,6283440
+Sessions without page views (<0.5 views per session),4109,1838724,1796433
+Crawler-like depth (>8 views per session or >30 min average),672,47331,33591
+Volume spike: >10x the usual daily level for this page/country/device,633,8787739,7344103
+Non-U.S. country sending >=97% desktop traffic to the page,7231,7538209,7331490
+Single-page visits that nearly all exit (exit rate >=95%),14690,6389088,6105160
