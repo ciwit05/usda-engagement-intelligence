@@ -17,7 +17,7 @@ Bounce rate and engagement rate are deliberately NOT used as signals: in GA4 bou
 rate = 1 - engagement rate, so using them would bias the engagement estimates and the
 predictive target.
 
-Output: data/processed/usda_flagged.csv  (+ bot_summary.csv, bot_signal_counts.csv)
+Output: data/processed/usda_flagged.csv.gz  (+ bot_summary.csv, bot_signal_counts.csv)
 """
 from pathlib import Path
 import numpy as np
@@ -94,7 +94,7 @@ def add_anomaly(df: pd.DataFrame, contamination: float = 0.05, seed: int = 42) -
 
 
 def main():
-    df = pd.read_csv(PROC / "usda_clean.csv", parse_dates=["date"])
+    df = pd.read_csv(PROC / "usda_clean.csv.gz", parse_dates=["date"])
     df = add_signals(df)
     df = add_anomaly(df)
 
@@ -102,7 +102,7 @@ def main():
     df["flag_anomaly"] = df["is_anomaly"] & df["has_behavioural"]
     df["is_bot"] = df["flag_rules"] | df["flag_anomaly"]
     df["traffic_class"] = np.where(df["is_bot"], "Likely automated", "Likely human")
-    df.to_csv(PROC / "usda_flagged.csv", index=False)
+    df.to_csv(PROC / "usda_flagged.csv.gz", index=False)
 
     # Page-level summary: share flagged and engagement before / after
     def summ(g):

@@ -2,7 +2,7 @@
 Step 1 - Clean and reshape the raw GA4 / DAP export.
 
 Input : data/raw/USDA_Dataset_Raw.xlsx  (7 sheets, one per page)
-Output: data/processed/usda_clean.csv   (one row per page x date x country x device)
+Output: data/processed/usda_clean.csv.gz   (one row per page x date x country x device)
 
 Raw layout per sheet
   rows 0-4  : comment banner ("# USDA Agency", "# 20250908-20260908")
@@ -75,6 +75,10 @@ def parse_sheet(xl: pd.ExcelFile, sheet: str) -> pd.DataFrame:
 
 
 def main():
+    if not RAW.exists():
+        raise SystemExit(f"Raw workbook not found at {RAW}.\n"
+                         "It is kept in the team Google Drive (too large for GitHub's web uploader): "
+                         "download USDA_Dataset_Raw.xlsx into data/raw/ and run again.")
     xl = pd.ExcelFile(RAW)
     df = pd.concat([parse_sheet(xl, s) for s in xl.sheet_names], ignore_index=True)
 
@@ -114,7 +118,7 @@ def main():
             "engagement_rate", "returning_share", "exit_rate", "events_per_session",
             "duration_x_sessions", "views_x_sessions", "bounces", "title_access_denied"]
     df = df[cols].sort_values(["page", "date", "country", "device"]).reset_index(drop=True)
-    df.to_csv(OUT / "usda_clean.csv", index=False)
+    df.to_csv(OUT / "usda_clean.csv.gz", index=False)
 
     print(f"rows: {len(df):,}")
     print(df.groupby("page").agg(rows=("sessions", "size"), sessions=("sessions", "sum"),

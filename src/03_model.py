@@ -66,7 +66,7 @@ MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", 
 
 
 def build_frame() -> pd.DataFrame:
-    df = pd.read_csv(PROC / "usda_flagged.csv", parse_dates=["date"])
+    df = pd.read_csv(PROC / "usda_flagged.csv.gz", parse_dates=["date"])
     df = df[df["scoped"] & ~df["is_bot"]].copy()
     df["device"] = df["device"].replace({"smart tv": "tablet"}).replace({"tablet": "tablet / other"})
     df["region"] = df["country"].map(region_of)
@@ -249,7 +249,7 @@ def main():
     # Row-level predictions for profiles / friction (out-of-fold for honesty, plus full-fit)
     df["p_engaged_oof"] = oof["M1 Logistic regression"]
     df["p_engaged"] = gb.predict_proba(df[FEATURES])[:, 1]
-    df.to_csv(PROC / "model_rows.csv", index=False)
+    df.to_csv(PROC / "model_rows.csv.gz", index=False)
 
     pd.set_option("display.width", 200)
     print(met_sum.round(4))

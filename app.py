@@ -92,7 +92,17 @@ if secret("APP_PASSWORD"):
 # ---------------------------------------------------------------------------
 @st.cache_data
 def load():
-    rows = pd.read_csv(DATA / "app_rows.csv.gz", parse_dates=["date"])
+    # Row data is split into small parts (GitHub's web uploader rejects large data files)
+    parts = sorted(DATA.glob("app_rows_part*.csv"), key=lambda p: int(p.stem.split("part")[-1]))
+    if not parts:
+        st.error("Data files missing: upload data/app/app_rows_part1.csv ... app_rows_part5.csv to the repository.")
+        st.stop()
+    rows = pd.concat([pd.read_csv(p, parse_dates=["date"]) for p in parts], ignore_index=True)
+    for c in ["is_us", "is_bot"] + [c for c in rows if c.startswith("sig_")]:
+        rows[c] = rows[c].astype(bool)
+    rows["year_month"] = rows["date"].dt.strftime("%Y-%m")
+    rows["dow"] = rows["date"].dt.day_name()
+    rows["scoped"] = rows["page"] != "Disaster Resource Center"
     rows["traffic_class"] = np.where(rows["is_bot"], "Likely automated", "Likely human")
     t = {n: pd.read_csv(DATA / f"{n}.csv") for n in
          ["bot_summary", "bot_signal_counts", "bot_top_sources", "model_metrics", "feature_importance",

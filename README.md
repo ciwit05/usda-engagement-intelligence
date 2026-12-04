@@ -63,18 +63,24 @@ src/
   04_profiles.py             user profiles, friction map, AI roadmap, insights.json
   05_export_app_data.py      compact data bundle for the app
 data/
-  raw/USDA_Dataset_Raw.xlsx  original GA4 / DAP export (7 sheets)
+  raw/                       USDA_Dataset_Raw.xlsx goes here (kept in the team Google Drive;
+                             download it here before running run_pipeline.sh)
   processed/                 final datasets (see table below)
   app/                       the files the app reads (copied from processed/)
 ```
 
 ### Final datasets (`data/processed/`)
 
+**Where to find them:** the full set (plus the raw workbook) is in the team Google Drive submission folder as `USDA_Group8_Final_Datasets.zip`. Unzip it into this repo's `data/` folder to restore `data/processed/` and `data/raw/`. The app only needs `data/app/`, which is in the repo.
+
+The three row-level tables are gzip-compressed CSVs; open them with `pd.read_csv(...)` or any unzip tool.
+
+
 | File | Contents |
 |---|---|
-| `usda_clean.csv` | 36,630 non-empty rows: page × date × country × device with all GA4 metrics |
-| `usda_flagged.csv` | the same rows plus the 7 bot signals, anomaly score and `is_bot` |
-| `model_rows.csv` | genuine sessions on the six pages with model features, predicted engagement and profile |
+| `usda_clean.csv.gz` | 36,630 non-empty rows: page × date × country × device with all GA4 metrics |
+| `usda_flagged.csv.gz` | the same rows plus the 7 bot signals, anomaly score and `is_bot` |
+| `model_rows.csv.gz` | genuine sessions on the six pages with model features, predicted engagement and profile |
 | `bot_summary.csv`, `bot_signal_counts.csv`, `bot_top_sources.csv` | bot-filtering results |
 | `model_metrics.csv`, `feature_importance.csv`, `driver_effects.csv`, `logit_odds_ratios.csv`, `logit_params.json` | model validation, ranked drivers, effects, coefficients |
 | `profiles.csv`, `profile_page_matrix.csv`, `friction_pages.csv`, `ai_roadmap.csv` | profiles, friction map, roadmap |
@@ -148,7 +154,8 @@ Aggregated data (no individual sessions); bot flags are *likely automated* patte
 
 ```bash
 pip install -r requirements.txt
-./run_pipeline.sh                 # optional: datasets are already included
+./run_pipeline.sh                 # optional: datasets are already included;
+                                  # needs data/raw/USDA_Dataset_Raw.xlsx from the team Drive
 cp .streamlit/secrets.toml.example .streamlit/secrets.toml   # add your Groq key
 streamlit run app.py
 ```

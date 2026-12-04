@@ -133,10 +133,10 @@ def tier(rate: float) -> str:
 
 
 def main():
-    d = pd.read_csv(PROC / "model_rows.csv", parse_dates=["date"])
+    d = pd.read_csv(PROC / "model_rows.csv.gz", parse_dates=["date"])
     d["profile"] = assign_profile(d)
     assert (d["profile"] != "Unassigned").all()
-    d.to_csv(PROC / "model_rows.csv", index=False)
+    d.to_csv(PROC / "model_rows.csv.gz", index=False)
 
     total = d["sessions"].sum()
     prof = d.groupby("profile").apply(metrics, include_groups=False)
@@ -168,7 +168,7 @@ def main():
     mat.to_csv(PROC / "profile_page_matrix.csv", index=False)
 
     # Page-level friction map (human traffic, scoped pages + benchmark)
-    f = pd.read_csv(PROC / "usda_flagged.csv", parse_dates=["date"])
+    f = pd.read_csv(PROC / "usda_flagged.csv.gz", parse_dates=["date"])
     f = f[~f["is_bot"]].copy()
     from common import region_of  # noqa: E402
     f["region"] = f["country"].map(region_of)
@@ -244,7 +244,7 @@ def main():
     eff = pd.read_csv(PROC / "driver_effects.csv")
     sig = pd.read_csv(PROC / "bot_signal_counts.csv")
     topbot = pd.read_csv(PROC / "bot_top_sources.csv")
-    raw = pd.read_csv(PROC / "usda_flagged.csv")
+    raw = pd.read_csv(PROC / "usda_flagged.csv.gz")
     scoped = raw[raw["scoped"]]
     insights = {
         "data": {

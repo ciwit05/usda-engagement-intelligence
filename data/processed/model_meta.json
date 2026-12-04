@@ -1,0 +1,23 @@
+{
+  "features": [
+    "page",
+    "device",
+    "region",
+    "month_name",
+    "dow",
+    "returning_share",
+    "demand_index"
+  ],
+  "labels": {
+    "page": "Page visited",
+    "device": "Device",
+    "region": "Visitor region",
+    "month_name": "Month",
+    "dow": "Day of week",
+    "returning_share": "Returning-visitor share",
+    "demand_index": "Demand surge (page busier than usual)"
+  },
+  "n_rows": 27046,
+  "n_sessions": 6774590.0,
+  "temporal_cut": "2026-06-01"
+}
