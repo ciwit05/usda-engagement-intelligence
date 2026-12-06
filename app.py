@@ -353,9 +353,6 @@ cannot say **who is served well**. Three challenges stand in the way:
         {"Question": "RQ3 · What share of traffic is automated, and how does removing it change the picture?",
          "Answer": f"{fmt_p(ALLP['flagged_share'])} of sessions (Radio 92%, Press releases 25%). Pooled engagement "
                    f"rises from {fmt_p(ALLP['engagement_all'])} to {fmt_p(ALLP['engagement_human'])}."},
-        {"Question": "RQ4 · Where do visitors struggle to find what they need?",
-         "Answer": f"Mobile Homepage newcomers ({fmt_p(p5['engagement_rate'])} engaged, 80% exit), Radio, Product of USA "
-                   "on phones, and first-time Press release readers. See the Content Friction Map."},
     ])
     trs = "".join(f"<tr><td style='width:38%;vertical-align:top;padding:8px 10px;font-weight:600;color:{NAVY}'>"
                   f"{r.Question}</td><td style='vertical-align:top;padding:8px 10px'>{r.Answer}</td></tr>"
@@ -364,7 +361,8 @@ cannot say **who is served well**. Three challenges stand in the way:
                 f"<thead><tr style='background:{SURFACE}'><th style='text-align:left;padding:8px 10px'>Question</th>"
                 f"<th style='text-align:left;padding:8px 10px'>Answer</th></tr></thead><tbody>{trs}</tbody></table>",
                 unsafe_allow_html=True)
-    st.write("")
+    st.caption("A fourth mid-term question on navigation friction was dropped: the data are aggregated, with no individual "
+               "visit records. Friction is still mapped descriptively in the Content Friction Map, as the brief requires.")
 
     section("Bottom line up front")
     st.markdown(f"""
