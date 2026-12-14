@@ -1,7 +1,7 @@
 """
 USDA Web Engagement Intelligence - Streamlit app (Group 8)
 
-Views
+Views (tabs across the top; the sidebar holds the data filters)
   1. Executive Summary          problem, business questions & answers, bottom line, navigation guide
   2. All USDA Sites             2026 system-wide trends (live DAP API) + snapshot + USDA.gov 12-month trends
   3. Traffic Quality            bot vs genuine traffic separation
@@ -94,6 +94,10 @@ h2, h3 {{font-weight: 700;}}
           margin: 6px 0 2px 0;}}
 .filterbar {{background: {SURFACE}; border-radius: 6px; padding: 4px 12px 0 12px; margin-bottom: 8px;}}
 div[data-testid="stExpander"] details {{border-color: {GRID};}}
+/* top navigation tabs */
+.stTabs [role="tab"] p {{font-size: 0.98rem; font-weight: 600; color: {NAVY};}}
+.stTabs [role="tab"][aria-selected="true"] p {{color: {BLUE};}}
+[data-testid="stSidebar"] [data-testid="stDateInputField"] * {{color: {INK} !important;}}
 </style>
 """, unsafe_allow_html=True)
 
@@ -266,47 +270,76 @@ def human_rate(mask) -> float:
     return d["engaged_sessions"].sum() / d["sessions"].sum()
 
 
-def filter_bar(key: str, traffic_default=0, show_traffic=True):
-    """Inline filters shown directly above the charts they control."""
-    st.markdown('<div class="filterbar">', unsafe_allow_html=True)
-    c = st.columns([1.7, 1.4, 2.2, 1.5])
-    traffic = c[0].radio("Traffic", ["Genuine visitors", "All traffic", "Automated only"], index=traffic_default,
-                         horizontal=True, key=f"{key}_t") if show_traffic else "Genuine visitors"
-    dmin, dmax = rows["date"].min().date(), rows["date"].max().date()
-    dr = c[1].date_input("Date range", (dmin, dmax), min_value=dmin, max_value=dmax, key=f"{key}_d")
-    devices = c[2].multiselect("Device", ["desktop", "mobile", "tablet / other"],
-                               default=["desktop", "mobile", "tablet / other"], key=f"{key}_v")
-    origin = c[3].radio("Origin", ["All", "U.S.", "International"], horizontal=True, key=f"{key}_o")
-    st.markdown('</div>', unsafe_allow_html=True)
-    d = rows
-    if traffic == "Genuine visitors":
-        d = d[~d["is_bot"]]
-    elif traffic == "Automated only":
-        d = d[d["is_bot"]]
-    if isinstance(dr, (tuple, list)) and len(dr) == 2:
-        d = d[(d["date"].dt.date >= dr[0]) & (d["date"].dt.date <= dr[1])]
-    d = d[d["device"].isin(devices)]
-    if origin == "U.S.":
-        d = d[d["is_us"]]
-    elif origin == "International":
-        d = d[~d["is_us"]]
-    return d, traffic
+ALL_DEVICES = ["desktop", "mobile", "tablet / other"]
+FILTER_DEFAULTS = {"f_traffic": "Genuine visitors", "f_dates": (rows["date"].min().date(), rows["date"].max().date()),
+                   "f_devices": ALL_DEVICES, "f_origin": "All", "f_pages": PAGE_ORDER}
+
+
+def reset_filters():
+    for k, v in FILTER_DEFAULTS.items():
+        st.session_state[k] = v
 
 
 # ---------------------------------------------------------------------------
-# Sidebar: navigation only
+# Sidebar: filters (navigation is the tab bar at the top)
 # ---------------------------------------------------------------------------
-VIEWS = ["Executive Summary", "All USDA Sites", "Traffic Quality (Bots)", "Predictive Drivers",
-         "User Profiles & Services", "Content Friction Map", "Recommendations & Roadmap",
-         "AI Strategy Assistant", "Methodology & Data"]
+for _k, _v in FILTER_DEFAULTS.items():
+    st.session_state.setdefault(_k, _v)
 with st.sidebar:
     st.markdown("### 🌾 Web Engagement Intelligence")
     st.markdown("Group 8 · Final Project")
     st.divider()
-    view = st.radio("View", VIEWS, label_visibility="collapsed")
+    st.markdown("**Filters**")
+    st.radio("Traffic", ["Genuine visitors", "All traffic", "Automated only"], key="f_traffic")
+    _dmin, _dmax = FILTER_DEFAULTS["f_dates"]
+    st.date_input("Date range", min_value=_dmin, max_value=_dmax, key="f_dates")
+    st.multiselect("Device", ALL_DEVICES, key="f_devices")
+    st.radio("Visitor origin", ["All", "U.S.", "International"], horizontal=True, key="f_origin")
+    st.multiselect("Pages", PAGE_ORDER, key="f_pages")
+    st.button("Reset filters", on_click=reset_filters, width="stretch")
+    st.caption("Filters apply to the data views (All USDA Sites: USDA.gov detail, Traffic Quality, Friction Map). "
+               "Model results, profiles and the roadmap are fixed full-year estimates.")
     st.divider()
     st.caption("Data: GSA Digital Analytics Program (USDA.gov extract, 8 Sep 2025 – 8 Sep 2026; "
                "all-USDA feed from analytics.usa.gov).")
+
+
+def filtered(traffic: bool = True) -> pd.DataFrame:
+    """Rows matching the sidebar filters. traffic=False ignores the Traffic filter (for genuine-vs-bot charts)."""
+    ss = st.session_state
+    d = rows
+    if traffic and ss.f_traffic == "Genuine visitors":
+        d = d[~d["is_bot"]]
+    elif traffic and ss.f_traffic == "Automated only":
+        d = d[d["is_bot"]]
+    dr = ss.f_dates
+    if isinstance(dr, (tuple, list)) and len(dr) == 2:
+        d = d[(d["date"].dt.date >= dr[0]) & (d["date"].dt.date <= dr[1])]
+    d = d[d["device"].isin(ss.f_devices) & d["page"].isin(ss.f_pages)]
+    if ss.f_origin == "U.S.":
+        d = d[d["is_us"]]
+    elif ss.f_origin == "International":
+        d = d[~d["is_us"]]
+    return d
+
+
+def filter_note(traffic: bool = True):
+    """One line stating which sidebar filters are active."""
+    ss = st.session_state
+    parts = [ss.f_traffic.lower()] if traffic else []
+    dr = ss.f_dates
+    if isinstance(dr, (tuple, list)) and len(dr) == 2 and tuple(dr) != FILTER_DEFAULTS["f_dates"]:
+        parts.append(f"{dr[0]:%d %b %Y} – {dr[1]:%d %b %Y}")
+    if set(ss.f_devices) != set(ALL_DEVICES):
+        parts.append(", ".join(ss.f_devices) or "no devices")
+    if ss.f_origin != "All":
+        parts.append(ss.f_origin + " visitors")
+    if set(ss.f_pages) != set(PAGE_ORDER):
+        parts.append(f"{len(ss.f_pages)} of {len(PAGE_ORDER)} pages")
+    st.caption("🔎 Sidebar filters: " + (" · ".join(parts) if parts else "none (full year, all visitors)"))
+
+
+FIXED_NOTE = "This view shows fixed full-year model results; the sidebar filters do not change it."
 
 st.markdown('<div class="banner"><span class="t">USDA WEB ENGAGEMENT INTELLIGENCE</span>'
             '<span class="s">Prepared for USDA executives · Group 8 analysis of public web analytics</span></div>',
@@ -393,19 +426,23 @@ cannot say **who is served well**. Three challenges stand in the way:
 
     with st.expander("How to use this dashboard"):
         st.markdown("""
-| View | What it answers | Interactive controls |
+Switch views with the **tabs across the top**. The **sidebar on the left holds the filters**
+(traffic type, date range, device, visitor origin, pages); they apply to the data views marked below.
+
+| Tab | What it answers | Interactive controls |
 |---|---|---|
-| **All USDA Sites** | Traffic trends and visitor characteristics across all USDA websites, then USDA.gov in detail | Filters above the USDA.gov charts: traffic type, dates, device, origin |
-| **Traffic Quality (Bots)** | How much traffic is automated, where it comes from, how it distorts engagement | Page selector |
+| **All USDA Sites** | Traffic trends and visitor characteristics across all USDA websites, then USDA.gov in detail | Sidebar filters (USDA.gov section) |
+| **Traffic Quality** | How much traffic is automated, where it comes from, how it distorts engagement | Sidebar filters (trend and signals), page selector |
 | **Predictive Drivers** | Which factors predict engagement, how strongly, and how well the model performs | Driver selector |
-| **User Profiles & Services** | The six visitor profiles, their self-service success and recommended service | Scenario scorer: describe a visitor, get a prediction and a recommendation |
-| **Content Friction Map** | Where each page loses which visitors, and the content gap behind it | Metric switch, date range |
-| **Recommendations & Roadmap** | Prioritised AI and content roadmap, expected impact, conclusions | — |
-| **AI Strategy Assistant** | Ask anything about the findings or what USDA should do next | Chat, starter questions |
-| **Methodology & Data** | How the analysis was done, limitations, downloads | Download buttons |
+| **Profiles & Services** | The six visitor profiles, their self-service success and recommended service | Scenario scorer: describe a visitor, get a prediction and a recommendation |
+| **Friction Map** | Where each page loses which visitors, and the content gap behind it | Sidebar filters, metric switch |
+| **Roadmap** | Prioritised AI and content roadmap, expected impact, conclusions | — |
+| **AI Assistant** | Ask anything about the findings or what USDA should do next | Chat, starter questions, settings |
+| **Methodology** | How the analysis was done, limitations, downloads | Download buttons |
 
 Every chart has a **View data** table underneath, and hovering over a chart shows exact values.
 """)
+
 
 
 # ===========================================================================
@@ -510,8 +547,8 @@ def view_systemwide():
 
     st.divider()
     section("USDA.gov in detail: the six project pages, 12 months")
-    st.caption("These filters control every chart in this section.")
-    d, traffic = filter_bar("sys")
+    filter_note()
+    d, traffic = filtered(), st.session_state.f_traffic
     if d.empty:
         st.warning("No sessions match these filters.")
         return
@@ -524,7 +561,7 @@ def view_systemwide():
     st.plotly_chart(style(fig, 420), width="stretch")
     st.caption("The Homepage spiked about 7× in Oct 2025 (federal shutdown, SNAP benefit news); that was real U.S. "
                "traffic. Radio jumped from about 80K sessions a month to 3.3M in Jul 2026, and 97% of that month "
-               "was automated. Switch the Traffic filter to compare. " + PARTIAL_NOTE)
+               "was automated. Switch the Traffic filter in the sidebar to compare. " + PARTIAL_NOTE)
     show_table(m[["year_month", "page", "sessions", "engagement_rate"]], pct_cols=["engagement_rate"], int_cols=["sessions"])
     c1, c2 = st.columns(2)
     with c1:
@@ -563,6 +600,7 @@ SIG_LABELS = {
 
 def view_bots():
     st.title("Traffic quality: separating genuine visitors from bots")
+    FB = filtered(traffic=False)  # these charts compare genuine and automated traffic, so ignore the Traffic filter
     c = st.columns(4)
     kpi(c[0], fmt_p(ALLP["flagged_share"]), "of scoped sessions flagged as likely automated")
     kpi(c[1], fmt_m(ALLP["sessions_human"]), "genuine sessions kept for modelling")
@@ -608,10 +646,13 @@ The extract is aggregated (page × day × country × device), so we flag **rows 
     show_table(b[["page", "sessions_all", "sessions_human", "flagged_share", "engagement_all", "engagement_human",
                   "engagement_change_pts"]], pct_cols=["flagged_share", "engagement_all", "engagement_human"],
                int_cols=["sessions_all", "sessions_human"])
+    st.markdown("**Monthly trend and warning signs** (follow the sidebar filters, except Traffic)")
+    filter_note(traffic=False)
     c1, c2 = st.columns(2)
     with c1:
-        page = st.selectbox("Page", PAGE_ORDER, index=2)
-        d = rows[(rows["page"] == page) & rows["year_month"].isin(FULL_MONTHS)]
+        pages = [p for p in PAGE_ORDER if p in st.session_state.f_pages] or PAGE_ORDER
+        page = st.selectbox("Page", pages, index=pages.index("Radio") if "Radio" in pages else 0)
+        d = FB[(FB["page"] == page) & FB["year_month"].isin(FULL_MONTHS)]
         m = d.groupby(["year_month", "traffic_class"])["sessions"].sum().reset_index()
         fig = px.bar(m, x="year_month", y="sessions", color="traffic_class", color_discrete_map=TRAFFIC_COLORS,
                      category_orders={"traffic_class": ["Likely human", "Likely automated"]},
@@ -625,7 +666,9 @@ The extract is aggregated (page × day × country × device), so we flag **rows 
                      color_discrete_map=PAGE_COLORS, title="Largest sources of automated sessions",
                      labels={"label": "", "sessions": "Automated sessions"})
         st.plotly_chart(style(fig, 470), width="stretch")
-    sig = rows[rows["is_bot"]]
+    sig = FB[FB["is_bot"]]
+    if sig.empty:
+        return
     sc = pd.DataFrame({"signal": [SIG_LABELS[s] for s in SIG_LABELS],
                        "automated sessions showing it": [sig.loc[sig[s], "sessions"].sum() for s in SIG_LABELS]})
     sc["share of automated sessions"] = sc["automated sessions showing it"] / sig["sessions"].sum()
@@ -643,6 +686,7 @@ The extract is aggregated (page × day × country × device), so we flag **rows 
 # ===========================================================================
 def view_drivers():
     st.title("Predictive drivers of engagement and self-service")
+    st.caption(FIXED_NOTE)
     st.markdown("**Question:** for a genuine visitor, which factors predict whether the session is *engaged* "
                 "(stayed over 10 s, viewed 2+ pages or completed a key event), our proxy for effective self-service?")
     c = st.columns(4)
@@ -826,13 +870,13 @@ def view_friction():
     st.title("Content friction map")
     st.caption("Where engagement breaks down on each page, for which visitors, and the content gap behind it. "
                "Genuine visitors only; benchmark = Disaster Resource Center.")
-    c1, c2 = st.columns([1, 2])
-    metric = c1.radio("Metric", ["Engagement rate", "Exit rate"], horizontal=True)
-    dmin, dmax = rows["date"].min().date(), rows["date"].max().date()
-    dr = c2.date_input("Date range", (dmin, dmax), min_value=dmin, max_value=dmax, key="fr_d")
-    d = rows[~rows["is_bot"]]
-    if isinstance(dr, (tuple, list)) and len(dr) == 2:
-        d = d[(d["date"].dt.date >= dr[0]) & (d["date"].dt.date <= dr[1])]
+    filter_note(traffic=False)
+    metric = st.radio("Metric", ["Engagement rate", "Exit rate"], horizontal=True)
+    d = filtered(traffic=False)
+    d = d[~d["is_bot"]]
+    if d.empty:
+        st.warning("No sessions match the sidebar filters.")
+        return
     rs = d["returning_users"] / d["total_users"].replace(0, np.nan)
     segs = {"All visitors": d, "Desktop": d[d["device"] == "desktop"], "Mobile / tablet": d[d["device"] != "desktop"],
             "U.S.": d[d["is_us"]], "International": d[~d["is_us"]],
@@ -888,6 +932,7 @@ def view_friction():
 # ===========================================================================
 def view_recommendations():
     st.title("Strategic recommendations and AI roadmap")
+    st.caption(FIXED_NOTE)
     st.caption("Initiatives are ordered by the strength of the predictive driver they address, then by the "
                "engaged sessions they can recover.")
     total_rec = PROF["recoverable_engaged_sessions"].sum()
@@ -1063,9 +1108,7 @@ def view_assistant():
     key = secret("GROQ_API_KEY")
     default_model = secret("GROQ_MODEL", "llama-3.3-70b-versatile")
     model = default_model
-    with st.sidebar:
-        st.divider()
-        st.markdown("**Assistant settings**")
+    with st.expander("Assistant settings"):
         if key:
             try:
                 ms = groq_models(key)
@@ -1122,6 +1165,7 @@ def view_assistant():
 # ===========================================================================
 def view_method():
     st.title("Methodology and data")
+    st.caption(FIXED_NOTE)
     st.markdown(f"""
 **Data.** GSA Digital Analytics Program (GA4) export for USDA.gov, 8 Sep 2025 to 8 Sep 2026: one row per page × day × country × device, with sessions, engaged sessions, users, returning users, views, duration, events and exits. Six scoped pages plus the Disaster Resource Center as a benchmark. System-wide context comes from the public DAP agency feed and API (analytics.usa.gov, api.gsa.gov).
 
@@ -1143,9 +1187,18 @@ def view_method():
     c[3].download_button("Bot summary (CSV)", BOT.to_csv(index=False), "bot_summary.csv")
 
 
-{
-    "Executive Summary": view_summary, "All USDA Sites": view_systemwide, "Traffic Quality (Bots)": view_bots,
-    "Predictive Drivers": view_drivers, "User Profiles & Services": view_profiles,
-    "Content Friction Map": view_friction, "Recommendations & Roadmap": view_recommendations,
-    "AI Strategy Assistant": view_assistant, "Methodology & Data": view_method,
-}[view]()
+# ---------------------------------------------------------------------------
+# Navigation: one tab per view across the top. on_change="rerun" makes the tabs lazy,
+# so only the open tab's code runs.
+# ---------------------------------------------------------------------------
+VIEW_FUNCS = {
+    "Executive Summary": view_summary, "All USDA Sites": view_systemwide, "Traffic Quality": view_bots,
+    "Predictive Drivers": view_drivers, "Profiles & Services": view_profiles,
+    "Friction Map": view_friction, "Roadmap": view_recommendations,
+    "AI Assistant": view_assistant, "Methodology": view_method,
+}
+VIEWS = list(VIEW_FUNCS)
+for _tab, _fn in zip(st.tabs(VIEWS, key="view", on_change="rerun"), VIEW_FUNCS.values()):
+    with _tab:
+        if _tab.open:
+            _fn()

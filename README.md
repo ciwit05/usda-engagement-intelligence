@@ -49,7 +49,7 @@ Priority = engaged sessions recoverable if the profile reached the Loans-and-gra
 ## Repository layout
 
 ```
-app.py                       Streamlit app (9 views incl. AI assistant)
+app.py                       Streamlit app (9 tabs incl. AI assistant; sidebar filters)
 requirements.txt
 run_pipeline.sh              rebuilds every dataset from the raw workbook (~30 s)
 .streamlit/
@@ -173,7 +173,7 @@ streamlit run app.py
 4. Deploy, then put the URL in the table at the top of this README and in `DEPLOYED_URL.txt`.
 
 ## The AI Strategy Assistant
-* Uses the Groq chat-completions API with streaming. The sidebar lists every Groq chat model your key can access; `GROQ_MODEL` sets the default.
+* Uses the Groq chat-completions API with streaming. The assistant tab's settings panel lists every Groq chat model your key can access; `GROQ_MODEL` sets the default.
 * Each request sends a system prompt with the assistant's rules plus a ~3,100-token **briefing** generated from `insights.json` (bot results, model metrics, ranked drivers, profiles, friction map, roadmap, DAP context). Users can view the briefing with *Show the briefing the assistant uses*.
 * Rules: ground every number in the briefing; lead with the answer; name the profile, service, KPI and driver when recommending; state limitations; stay on topic.
 * If no key is set, or the API fails during a demo, the assistant falls back to built-in answers drawn from the same data, so the live demo never breaks.
