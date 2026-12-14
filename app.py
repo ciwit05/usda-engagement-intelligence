@@ -98,6 +98,8 @@ div[data-testid="stExpander"] details {{border-color: {GRID};}}
 .stTabs [role="tab"] p {{font-size: 0.98rem; font-weight: 600; color: {NAVY};}}
 .stTabs [role="tab"][aria-selected="true"] p {{color: {BLUE};}}
 [data-testid="stSidebar"] [data-testid="stDateInputField"] * {{color: {INK} !important;}}
+[data-testid="stSidebar"] .stButton button {{background: transparent; border: 1px solid rgba(255,255,255,0.6);}}
+[data-testid="stSidebar"] .stButton button:hover {{background: rgba(255,255,255,0.12); border-color: #ffffff;}}
 </style>
 """, unsafe_allow_html=True)
 
